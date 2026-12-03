@@ -382,7 +382,10 @@ update();
   <p style="color:#bbb">Register or log in to continue</p>
   <input id="accountEmail" type="email" placeholder="Your email address" style="width:100%;padding:14px;margin:8px 0;border-radius:8px">
   <input id="accountPassword" type="password" placeholder="Create a password" style="width:100%;padding:14px;margin:8px 0;border-radius:8px">
-  <button onclick="registerAccount()" style="background:#e91d25;color:white;margin:8px 0">CREATE ACCOUNT</button>
+
+    <button id="createAccountBtn" onclick="registerAccount()" style="display:none;">
+  CREATE ACCOUNT
+</button>
     <p style="color:#ffd45c;font-weight:bold;">
   Registration Fee: GH₵30.00
 </p>
