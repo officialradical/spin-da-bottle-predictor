@@ -447,7 +447,16 @@ async function loadVoucherBalance() {
 
 
 async function registerAccount() {
-  await accountAction("/auth/v1/signup");
+  const email = document.getElementById("accountEmail").value.trim();
+  const password = document.getElementById("accountPassword").value;
+  const status = document.getElementById("accountStatus");
+
+  if (!email || password.length < 6) {
+    status.textContent = "Enter your email and a password of at least 6 characters.";
+    return;
+  }
+
+  await startRegistrationPayment();
 }
 
 async function loginAccount() {
