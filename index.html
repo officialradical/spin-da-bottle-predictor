@@ -253,7 +253,11 @@ async function spin(){
   if(spinning || vouchers < 1) return;
 
   const account = JSON.parse(localStorage.getItem("spinAccount") || "null");
-
+if (account && account.expiresAt && Date.now() > account.expiresAt) {
+  logoutAccount();
+  alert("Your 2-minute session has expired. Please log in again.");
+  return;
+}
 if (!account || !account.access_token) {
   alert("Please log in again.");
   return;
