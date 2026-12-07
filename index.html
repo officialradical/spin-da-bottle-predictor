@@ -607,6 +607,7 @@ localStorage.setItem("spinAccount",
 );
       
       document.body.classList.add("logged-in");
+      document.getElementById("menuEmail").textContent = email;
       enforceLoginTimeout();
       status.textContent = "Success! You are logged in.";
     } else {
