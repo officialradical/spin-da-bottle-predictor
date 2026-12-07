@@ -602,6 +602,7 @@ localStorage.setItem("spinAccount",
 );
       
       document.body.classList.add("logged-in");
+      enforceLoginTimeout();
       status.textContent = "Success! You are logged in.";
     } else {
       status.textContent = "Account created. Please check your email if confirmation is requested.";
@@ -618,7 +619,28 @@ function logoutAccount() {
   document.getElementById("accountStatus").textContent = "Logged out.";
   document.body.classList.remove("logged-in");
 }
+function enforceLoginTimeout() {
+  const account = JSON.parse(localStorage.getItem("spinAccount") || "null");
+  if (!account || !account.expiresAt) return;
 
+  const remaining = account.expiresAt - Date.now();
+
+  if (remaining <= 0) {
+    logoutAccount();
+    alert("Your 2-minute login session has expired. Please log in again.");
+    return;
+  }
+
+  setTimeout(() => {
+    const current = JSON.parse(localStorage.getItem("spinAccount") || "null");
+    if (current && current.expiresAt && Date.now() >= current.expiresAt) {
+      logoutAccount();
+      alert("Your 2-minute login session has expired. Please log in again.");
+    }
+  }, remaining);
+}
+
+enforceLoginTimeout();
 
 function toggleAccountMenu() {
   const menu = document.getElementById("accountDropdown");
