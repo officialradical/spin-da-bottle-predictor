@@ -377,7 +377,74 @@ update();
 </script>
 
 <section id="accountSection" style="max-width:395px;margin:0 auto;">
-  <h2>Create Account / Log In</h2> 
+  <h2>Create Account / Log In</h2>
+  
+<style>
+.stats-banner {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+  background:#17191f;
+  border:1px solid #45404a;
+  border-radius:16px;
+  padding:18px 8px;
+  margin:15px 0 25px;
+  text-align:center;
+}
+.stats-banner .number {
+  color:#ff625c;
+  font-size:23px;
+  font-weight:900;
+}
+.stats-banner .label {
+  color:white;
+  font-size:11px;
+  font-weight:bold;
+  margin-top:7px;
+}
+.stats-banner .emoji {
+  font-size:24px;
+  margin-bottom:5px;
+}
+</style>
+
+<div class="stats-banner">
+  <div>
+    <div class="emoji">👥</div>
+    <div class="number" id="memberCount">0</div>
+    <div class="label">ONLINE MEMBERS</div>
+  </div>
+  <div>
+    <div class="emoji">⚡</div>
+    <div class="number" id="predictionCount">0</div>
+    <div class="label">PREDICTIONS</div>
+  </div>
+  <div>
+    <div class="emoji">📈</div>
+    <div class="number">24/7</div>
+    <div class="label">ACTIVE</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  function countUp(id,target){
+    const el=document.getElementById(id);
+    if(!el) return;
+    const start=performance.now();
+    const duration=1800;
+    function update(now){
+      const progress=Math.min((now-start)/duration,1);
+      el.textContent=Math.floor(target*progress).toLocaleString();
+      if(progress<1) requestAnimationFrame(update);
+    }
+    requestAnimationFrame(update);
+  }
+  countUp("memberCount",2456);
+  countUp("predictionCount",65801);
+})();
+</script>
+
   <div id="accountForm">
   <p style="color:#bbb">Register or log in to continue</p>
     <p style="color:#ffd166;font-size:15px;line-height:1.5;">
