@@ -322,8 +322,9 @@ update();
   const answer = document.getElementById("answer");
   const roundText = document.getElementById("round");
 
-  const result = Math.random() < 0.5 ? "UP" : "DOWN";
-  const angle = result === "UP" ? 270 : 90;
+const outcomes = ["UP", "DOWN", "MIDDLE"];
+const result = outcomes[Math.floor(Math.random() * outcomes.length)];
+const angle = result === "UP" ? 270 : result === "DOWN" ? 90 : 180;
 
   answer.textContent = "...";
   roundText.textContent = "Spinning...";
