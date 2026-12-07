@@ -608,6 +608,7 @@ localStorage.setItem("spinAccount",
       document.body.classList.add("logged-in");
       document.getElementById("menuEmail").textContent = email;
       enforceLoginTimeout();
+      await loadVoucherBalance();
       status.textContent = "Success! You are logged in.";
     } else {
       status.textContent = "Account created. Please check your email if confirmation is requested.";
