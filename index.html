@@ -24,8 +24,57 @@ h1{font-size:27px}
 .upword,.downword{position:absolute;left:0;right:0;font-size:62px;font-weight:bold;color:#ffffff8c}
 .upword{top:22%}
 .downword{top:63%}
-.bottle{position:absolute;left:50%;top:50%;width:78%;height:54px;transform:translate(-50%,-50%);background:linear-gradient(#38ad20,#087b11);border:3px solid #064e0b;border-radius:25px;z-index:4}
-.bottle:before{content:"";position:absolute;right:-34px;top:11px;width:40px;height:26px;background:#168719;border:3px solid #064e0b;border-left:0}
+
+.bottle {
+  position:absolute;
+  left:50%;
+  top:50%;
+  width:78%;
+  height:54px;
+  transform:translate(-50%,-50%);
+  background:
+    linear-gradient(180deg,
+      #8cff72 0%,
+      #35c92d 18%,
+      #087b11 48%,
+      #045b0b 75%,
+      #20a52b 100%);
+  border:3px solid #064e0b;
+  border-radius:30px;
+  z-index:4;
+  box-shadow:
+    inset 0 5px 8px rgba(255,255,255,.55),
+    inset 0 -6px 9px rgba(0,0,0,.35),
+    0 0 14px rgba(60,255,60,.45);
+}
+
+.bottle:before {
+  content:"";
+  position:absolute;
+  right:-34px;
+  top:11px;
+  width:40px;
+  height:26px;
+  background:linear-gradient(
+    180deg,#54d94b,#168719,#075d0c
+  );
+  border:3px solid #064e0b;
+  border-left:0;
+  box-shadow:inset 0 4px 5px rgba(255,255,255,.35);
+}
+
+.bottle:after {
+  content:"";
+  position:absolute;
+  left:12%;
+  top:7px;
+  width:55%;
+  height:7px;
+  border-radius:20px;
+  background:rgba(255,255,255,.42);
+  filter:blur(2px);
+}
+
 .result{background:#120e0b;border-radius:16px;padding:14px;max-width:395px;margin:auto}
 .caption{font-size:11px;letter-spacing:2px;color:#bdb0a7}
 .answer{font-size:42px;font-weight:bold;margin:5px}
