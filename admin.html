@@ -105,9 +105,13 @@ async function loadUsers(){
       <td>${esc(u.email||"—")}</td>
       <td>${Number(u.vouchers||0)}</td>
       <td>
-        <input id="v-${esc(u.id)}" type="number" min="1" step="1" placeholder="Qty">
-        <button onclick="loadVouchers('${esc(u.id)}')">LOAD</button>
-      </td>
+  <input id="v-${esc(u.id)}" type="number" min="1" step="1" placeholder="Load Qty">
+  <button onclick="loadVouchers('${esc(u.id)}')">LOAD</button>
+
+  <input id="rm-${esc(u.id)}" type="number" min="1" step="1" placeholder="Remove Qty">
+  <button onclick="removeVouchers('${esc(u.id)}')">REMOVE</button>
+</td>
+   
     </tr>
   `).join("");
 }
@@ -132,6 +136,33 @@ async function loadVouchers(userId){
   }
   input.value="";
   $("msg").textContent=`Successfully loaded ${amount} voucher(s).`;
+  await loadUsers();
+}
+  async function removeVouchers(userId){
+  const input=$("rm-"+userId);
+  const amount=Number(input.value);
+
+  if(!Number.isInteger(amount) || amount<1){
+    alert("Enter a whole number of vouchers.");
+    return;
+  }
+
+  if(!confirm(`Remove ${amount} voucher(s) from this user?`)) return;
+
+  $("msg").textContent="Removing vouchers...";
+
+  const {error}=await sb.rpc("remove_vouchers",{
+    p_user_id:userId,
+    p_amount:amount
+  });
+
+  if(error){
+    $("msg").textContent=error.message;
+    return;
+  }
+
+  input.value="";
+  $("msg").textContent=`Successfully removed ${amount} voucher(s).`;
   await loadUsers();
 }
 
