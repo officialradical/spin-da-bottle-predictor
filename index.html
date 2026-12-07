@@ -503,6 +503,10 @@ async function loadVoucherBalance() {
     const account = JSON.parse(
       localStorage.getItem("spinAccount") || "null"
     );
+    if (account && account.expiresAt && Date.now() >= account.expiresAt) {
+  logoutAccount();
+  throw new Error("Your session has expired. Please log in again.");
+}
 
     if (!account || !account.access_token || !account.user?.id) {
       throw new Error("Please log in again.");
@@ -586,10 +590,12 @@ async function accountAction(endpoint) {
     }
 
     if (data.access_token) {
-      localStorage.setItem("spinAccount", JSON.stringify(data));
-      document.getElementById("menuEmail").textContent =
-  data.user?.email || email;
-     await loadVoucherBalance();
+localStorage.setItem("spinAccount",
+  JSON.stringify({
+    ...data,
+    expiresAt: Date.now() + 120000
+  })
+);
       
       document.body.classList.add("logged-in");
       status.textContent = "Success! You are logged in.";
