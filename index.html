@@ -601,13 +601,13 @@ async function accountAction(endpoint) {
 localStorage.setItem("spinAccount",
   JSON.stringify({
     ...data,
-    expiresAt: Date.now() + 120000
+    
   })
 );
       
       document.body.classList.add("logged-in");
       document.getElementById("menuEmail").textContent = email;
-      enforceLoginTimeout();
+      
       await loadVoucherBalance();
       status.textContent = "Success! You are logged in.";
     } else {
@@ -625,28 +625,12 @@ function logoutAccount() {
   document.getElementById("accountStatus").textContent = "Logged out.";
   document.body.classList.remove("logged-in");
 }
-function enforceLoginTimeout() {
-  const account = JSON.parse(localStorage.getItem("spinAccount") || "null");
-  if (!account || !account.expiresAt) return;
 
-  const remaining = account.expiresAt - Date.now();
+  
 
-  if (remaining <= 0) {
-    logoutAccount();
-    alert("Your 2-minute login session has expired. Please log in again.");
-    return;
-  }
+  
 
-  setTimeout(() => {
-    const current = JSON.parse(localStorage.getItem("spinAccount") || "null");
-    if (current && current.expiresAt && Date.now() >= current.expiresAt) {
-      logoutAccount();
-      alert("Your 2-minute login session has expired. Please log in again.");
-    }
-  }, remaining);
-}
 
-enforceLoginTimeout();
 
 function toggleAccountMenu() {
   const menu = document.getElementById("accountDropdown");
