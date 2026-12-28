@@ -769,14 +769,14 @@ function toggleAccountMenu() {
     if (!signupResponse.ok) {
       const message = signupData.msg || signupData.message || signupData.error_description || signupData.error || "";
       if (/already registered|already exists|user already/i.test(message)) {
-        status.textContent = "This Gmail already has an account. Please use LOG IN instead.";
+        status.textContent = "Existing account found. We'll continue to the registration payment; use your existing password when you log in.";
       } else {
         status.textContent = message || "Could not create the account. Please check the details and try again.";
+        return;
       }
-      return;
+    } else {
+      status.textContent = "Account created securely. Complete the GH₵50 registration payment to activate access.";
     }
-
-    status.textContent = "Account created securely. Please complete the GH₵50 registration payment to activate access.";
 
     const paymentResponse = await fetch(AUTH_URL + "/functions/v1/create-registration-payment", {
       method: "POST",
@@ -798,6 +798,27 @@ function toggleAccountMenu() {
     status.textContent = "Connection problem. Please try again.";
   }
 }
+// Re-check paid registration for any previously saved browser session.
+window.addEventListener("load", async () => {
+  const account = JSON.parse(localStorage.getItem("spinAccount") || "null");
+  if (!account?.user?.email) return;
+  try {
+    const response = await fetch(AUTH_URL + "/functions/v1/check-registration-access", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": AUTH_KEY },
+      body: JSON.stringify({ email: account.user.email })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.paid) {
+      logoutAccount();
+      document.getElementById("accountStatus").textContent = "Please complete the GH₵50 registration payment before using the game.";
+    }
+  } catch (error) {
+    console.error("Could not verify registration access:", error);
+    logoutAccount();
+  }
+});
+
 </script>
 
 <div class="payment-support" style="text-align:center;padding:20px;margin:20px auto;max-width:400px;background:#171717;border-radius:14px;">
