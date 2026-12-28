@@ -604,23 +604,12 @@ async function accountAction(endpoint) {
     }
 
     if (data.access_token) {
-      // Registration payment must be confirmed before the account can enter the game.
-      const accessResponse = await fetch(AUTH_URL + "/functions/v1/check-registration-access", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "apikey": AUTH_KEY },
-        body: JSON.stringify({ email })
-      });
-      const accessResult = await accessResponse.json();
-      if (!accessResponse.ok || !accessResult.paid) {
-        status.textContent = "Your account exists, but the GH₵50 registration payment has not been confirmed. Complete payment first.";
-        return;
-      }
-
+      // Existing valid accounts can log in without paying the new-registration fee again.
       localStorage.setItem("spinAccount", JSON.stringify({ ...data }));
       document.body.classList.add("logged-in");
       document.getElementById("menuEmail").textContent = email;
       await loadVoucherBalance();
-      status.textContent = "Registration payment confirmed. You are logged in.";
+      status.textContent = "You are logged in.";
     } else {
       status.textContent = "Account created. Check your Gmail for the verification message, complete the GH₵50 payment, then log in.";
     }
@@ -792,7 +781,7 @@ async function startRegistrationPayment() {
   const password = document.getElementById("accountPassword").value;
   const status = document.getElementById("accountStatus");
 
-  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || password.length < 6) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 6) {
     status.textContent = "Enter a valid Gmail address and a password of at least 6 characters.";
     return;
   }
@@ -821,28 +810,6 @@ async function startRegistrationPayment() {
     status.textContent = "Connection problem. Please try again.";
   }
 }
-
-// Re-check paid registration for any previously saved browser session.
-
-window.addEventListener("load", async () => {
-  const account = JSON.parse(localStorage.getItem("spinAccount") || "null");
-  if (!account?.user?.email) return;
-  try {
-    const response = await fetch(AUTH_URL + "/functions/v1/check-registration-access", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "apikey": AUTH_KEY },
-      body: JSON.stringify({ email: account.user.email })
-    });
-    const result = await response.json();
-    if (!response.ok || !result.paid) {
-      logoutAccount();
-      document.getElementById("accountStatus").textContent = "Please complete the GH₵50 registration payment before using the game.";
-    }
-  } catch (error) {
-    console.error("Could not verify registration access:", error);
-    logoutAccount();
-  }
-});
 
 </script>
 
