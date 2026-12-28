@@ -386,6 +386,7 @@ async function payForVouchers(number){
       return;
     }
 
+    localStorage.setItem("spinPendingPaymentReference", data.reference);
     window.location.href = data.checkout_url;
 
   }catch(error){
@@ -628,25 +629,56 @@ function logoutAccount() {
   document.body.classList.remove("logged-in");
 }
 
-// When Moolre sends the customer back after checkout, refresh the balance
-// while the verified payment callback is being processed.
+// Confirm the exact payment order before showing a successful voucher message.
 window.addEventListener("load", async () => {
   const params = new URLSearchParams(window.location.search);
   if (params.get("payment") !== "success") return;
+
   const account = JSON.parse(localStorage.getItem("spinAccount") || "null");
-  if (!account?.access_token) return;
+  const reference = localStorage.getItem("spinPendingPaymentReference");
+  const status = document.getElementById("accountStatus");
+
+  if (!account?.access_token || !reference) {
+    if (status) status.textContent = "Payment return received. Log in and refresh your voucher balance.";
+    return;
+  }
+
   document.body.classList.add("logged-in");
   const emailEl = document.getElementById("menuEmail");
   if (emailEl && account.user?.email) emailEl.textContent = account.user.email;
-  const status = document.getElementById("accountStatus");
-  if (status) status.textContent = "Payment return received. Confirming your voucher...";
-  for (let attempt = 0; attempt < 12; attempt++) {
-    await loadVoucherBalance();
-    if (vouchers > 0) {
-      if (status) status.textContent = "Payment confirmed. Your vouchers are ready!";
-      break;
+  if (status) status.textContent = "Checking your payment confirmation...";
+
+  let paid = false;
+  for (let attempt = 0; attempt < 18; attempt++) {
+    try {
+      const response = await fetch(AUTH_URL + "/functions/v1/check-payment-status", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": AUTH_KEY,
+          "Authorization": "Bearer " + account.access_token
+        },
+        body: JSON.stringify({ reference })
+      });
+      const result = await response.json();
+      if (response.ok && result.status === "paid") {
+        paid = true;
+        await loadVoucherBalance();
+        if (status) status.textContent = "Payment confirmed. " + result.vouchers + " vouchers added to your account.";
+        localStorage.removeItem("spinPendingPaymentReference");
+        break;
+      }
+      if (!response.ok && response.status !== 404) {
+        if (status) status.textContent = result.error || "Unable to verify payment yet.";
+      }
+    } catch (error) {
+      console.error("Payment confirmation check failed:", error);
     }
     await new Promise(resolve => setTimeout(resolve, 5000));
+  }
+
+  if (!paid && status) {
+    status.textContent = "Payment is not confirmed yet. Your balance has not been changed. Please contact support with your payment receipt.";
   }
   params.delete("payment");
   const cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "");
