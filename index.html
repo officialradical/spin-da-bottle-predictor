@@ -601,21 +601,25 @@ async function accountAction(endpoint) {
     }
 
     if (data.access_token) {
-localStorage.setItem("spinAccount",
-  JSON.stringify({
-    ...data,
-    
-  })
-);
-      
+      // Registration payment must be confirmed before the account can enter the game.
+      const accessResponse = await fetch(AUTH_URL + "/functions/v1/check-registration-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": AUTH_KEY },
+        body: JSON.stringify({ email })
+      });
+      const accessResult = await accessResponse.json();
+      if (!accessResponse.ok || !accessResult.paid) {
+        status.textContent = "Your account exists, but the GH₵50 registration payment has not been confirmed. Complete payment first.";
+        return;
+      }
+
+      localStorage.setItem("spinAccount", JSON.stringify({ ...data }));
       document.body.classList.add("logged-in");
       document.getElementById("menuEmail").textContent = email;
-      
       await loadVoucherBalance();
-      status.textContent = "Success! You are logged in.";
+      status.textContent = "Registration payment confirmed. You are logged in.";
     } else {
-      status.textContent = "Account created. Please check your email if confirmation is requested.";
-      document.getElementById("accountSection").style.display = "none";
+      status.textContent = "Account created. Check your Gmail for the verification message, complete the GH₵50 payment, then log in.";
     }
   } catch (error) {
 
