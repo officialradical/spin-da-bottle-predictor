@@ -495,6 +495,9 @@ Create your account, verify your Gmail and enjoy easy access.<br>
 style="background:#16a34a;color:white;padding:14px;width:100%;border:0;border-radius:8px;font-weight:bold;">
   PAY GH₵50 & REGISTER
 </button>
+<button onclick="activatePaidRegistration()" style="background:#2563eb;color:white;padding:14px;width:100%;border:0;border-radius:8px;font-weight:bold;margin-top:8px;">
+  ACTIVATE MY PAID ACCOUNT
+</button>
   <button onclick="loginAccount()" style="background:#ffd34e;color:#222">LOG IN</button>
   <p id="accountStatus" style="color:#ffd45c"></p>
     </div>
@@ -658,9 +661,17 @@ window.addEventListener("load", async () => {
       const result = await response.json();
       if (response.ok && result.status === "paid") {
         paid = true;
-        if (status) status.textContent = "Payment confirmed! Your account registration is paid. Log in with your Gmail and password to continue.";
-        sessionStorage.removeItem("spinPendingRegistrationReference");
-        sessionStorage.removeItem("spinPendingRegistrationEmail");
+        if (status) status.textContent = "Payment confirmed! Creating your account now...";
+        const savedPassword = sessionStorage.getItem("spinPendingRegistrationPassword");
+        if (savedPassword) {
+          const emailInput = document.getElementById("accountEmail");
+          const passwordInput = document.getElementById("accountPassword");
+          if (emailInput) emailInput.value = email;
+          if (passwordInput) passwordInput.value = savedPassword;
+          await activatePaidRegistration();
+        } else if (status) {
+          status.textContent = "Your GH₵50 payment is confirmed. Enter the same Gmail and password you chose, then tap ACTIVATE MY PAID ACCOUNT.";
+        }
         break;
       }
     } catch (error) {
@@ -744,61 +755,75 @@ function toggleAccountMenu() {
   menu.style.display =
     menu.style.display === "block" ? "none" : "block";
 }
-  async function startRegistrationPayment() {
+async function activatePaidRegistration() {
+  const email = document.getElementById("accountEmail").value.trim().toLowerCase();
+  const password = document.getElementById("accountPassword").value;
+  const status = document.getElementById("accountStatus");
+  if (!email || password.length < 6) {
+    status.textContent = "Enter the same Gmail used for payment and your password (at least 6 characters).";
+    return;
+  }
+  status.textContent = "Verifying payment and creating your account...";
+  try {
+    const pendingReference = sessionStorage.getItem("spinPendingRegistrationReference") || "";
+    const response = await fetch(AUTH_URL + "/functions/v1/create-registration-account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": AUTH_KEY },
+      body: JSON.stringify({ email, password, reference: pendingReference })
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      status.textContent = result.error || "Could not activate your account.";
+      return;
+    }
+    sessionStorage.removeItem("spinPendingRegistrationReference");
+    sessionStorage.removeItem("spinPendingRegistrationEmail");
+    sessionStorage.removeItem("spinPendingRegistrationPassword");
+    status.textContent = "Payment confirmed. Signing you in...";
+    await accountAction("/auth/v1/token?grant_type=password");
+  } catch (error) {
+    console.error("Paid account activation failed:", error);
+    status.textContent = "Connection problem. Please try again.";
+  }
+}
+
+async function startRegistrationPayment() {
   const email = document.getElementById("accountEmail").value.trim().toLowerCase();
   const password = document.getElementById("accountPassword").value;
   const status = document.getElementById("accountStatus");
 
-  if (!email || password.length < 6) {
+  if (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || password.length < 6) {
     status.textContent = "Enter a valid Gmail address and a password of at least 6 characters.";
     return;
   }
 
-  status.textContent = "Creating your secure account, then opening payment...";
-
+  status.textContent = "Preparing your GH₵50 registration payment...";
   try {
-    // Create the Supabase Auth account using Supabase's password handling.
-    // The password is sent directly to Supabase Auth and is never saved in browser storage.
-    const signupResponse = await fetch(AUTH_URL + "/auth/v1/signup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "apikey": AUTH_KEY },
-      body: JSON.stringify({ email, password, data: { registration_status: "payment_pending" } })
-    });
-    const signupData = await signupResponse.json();
-
-    if (!signupResponse.ok) {
-      const message = signupData.msg || signupData.message || signupData.error_description || signupData.error || "";
-      if (/already registered|already exists|user already/i.test(message)) {
-        status.textContent = "Existing account found. We'll continue to the registration payment; use your existing password when you log in.";
-      } else {
-        status.textContent = message || "Could not create the account. Please check the details and try again.";
-        return;
-      }
-    } else {
-      status.textContent = "Account created securely. Complete the GH₵50 registration payment to activate access.";
-    }
-
     const paymentResponse = await fetch(AUTH_URL + "/functions/v1/create-registration-payment", {
       method: "POST",
       headers: { "Content-Type": "application/json", "apikey": AUTH_KEY },
       body: JSON.stringify({ email })
     });
     const result = await paymentResponse.json();
-
     if (!paymentResponse.ok || !result.checkout_url || !result.reference) {
-      status.textContent = result.error || "Account created, but payment link failed. Contact support before trying again.";
+      status.textContent = result.error || "Could not start payment. Please try again.";
       return;
     }
 
+    // Keep the password only in this browser tab until payment returns.
+    // It is sent to Supabase Auth only after the server confirms the payment.
     sessionStorage.setItem("spinPendingRegistrationReference", result.reference);
     sessionStorage.setItem("spinPendingRegistrationEmail", email);
+    sessionStorage.setItem("spinPendingRegistrationPassword", password);
     window.location.href = result.checkout_url;
   } catch (error) {
-    console.error("Registration flow failed:", error);
+    console.error("Registration payment failed:", error);
     status.textContent = "Connection problem. Please try again.";
   }
 }
+
 // Re-check paid registration for any previously saved browser session.
+
 window.addEventListener("load", async () => {
   const account = JSON.parse(localStorage.getItem("spinAccount") || "null");
   if (!account?.user?.email) return;
