@@ -629,6 +629,47 @@ function logoutAccount() {
   document.body.classList.remove("logged-in");
 }
 
+// Check the registration payment after Moolre redirects back.
+window.addEventListener("load", async () => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("registration") !== "success") return;
+
+  const reference = sessionStorage.getItem("spinPendingRegistrationReference");
+  const email = sessionStorage.getItem("spinPendingRegistrationEmail");
+  const status = document.getElementById("accountStatus");
+  if (!reference || !email) {
+    if (status) status.textContent = "Payment return received. Log in with the Gmail and password you registered with.";
+    return;
+  }
+
+  if (status) status.textContent = "Checking your GH₵50 registration payment...";
+  let paid = false;
+  for (let attempt = 0; attempt < 18; attempt++) {
+    try {
+      const response = await fetch(AUTH_URL + "/functions/v1/check-registration-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": AUTH_KEY },
+        body: JSON.stringify({ reference, email })
+      });
+      const result = await response.json();
+      if (response.ok && result.status === "paid") {
+        paid = true;
+        if (status) status.textContent = "Payment confirmed! Your account registration is paid. Log in with your Gmail and password to continue.";
+        sessionStorage.removeItem("spinPendingRegistrationReference");
+        sessionStorage.removeItem("spinPendingRegistrationEmail");
+        break;
+      }
+    } catch (error) {
+      console.error("Registration payment check failed:", error);
+    }
+    await new Promise(resolve => setTimeout(resolve, 5000));
+  }
+  if (!paid && status) status.textContent = "Your payment is not confirmed yet. Your account is not activated. Please wait or contact support with your receipt.";
+  params.delete("registration");
+  const cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "");
+  window.history.replaceState({}, "", cleanUrl);
+});
+
 // Confirm the exact payment order before showing a successful voucher message.
 window.addEventListener("load", async () => {
   const params = new URLSearchParams(window.location.search);
@@ -700,39 +741,57 @@ function toggleAccountMenu() {
     menu.style.display === "block" ? "none" : "block";
 }
   async function startRegistrationPayment() {
-  const email = document.getElementById("accountEmail").value.trim();
+  const email = document.getElementById("accountEmail").value.trim().toLowerCase();
+  const password = document.getElementById("accountPassword").value;
   const status = document.getElementById("accountStatus");
 
-  if (!email) {
-    status.textContent = "Enter your email first.";
+  if (!email || password.length < 6) {
+    status.textContent = "Enter a valid Gmail address and a password of at least 6 characters.";
     return;
   }
 
-  status.textContent = "Creating payment link...";
+  status.textContent = "Creating your secure account, then opening payment...";
 
   try {
-    const response = await fetch(
-      "https://fcxdazlpeagmuagsayja.supabase.co/functions/v1/create-registration-payment",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": AUTH_KEY,
-          "Authorization": "Bearer " + AUTH_KEY
-        },
-        body: JSON.stringify({ email: email })
+    // Create the Supabase Auth account using Supabase's password handling.
+    // The password is sent directly to Supabase Auth and is never saved in browser storage.
+    const signupResponse = await fetch(AUTH_URL + "/auth/v1/signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": AUTH_KEY },
+      body: JSON.stringify({ email, password, data: { registration_status: "payment_pending" } })
+    });
+    const signupData = await signupResponse.json();
+
+    if (!signupResponse.ok) {
+      const message = signupData.msg || signupData.message || signupData.error_description || signupData.error || "";
+      if (/already registered|already exists|user already/i.test(message)) {
+        status.textContent = "This Gmail already has an account. Please use LOG IN instead.";
+      } else {
+        status.textContent = message || "Could not create the account. Please check the details and try again.";
       }
-    );
-
-    const result = await response.json();
-
-    if (result.checkout_url) {
-      window.location.href = result.checkout_url;
-    } else {
-      status.textContent = result.error || "Payment link failed.";
+      return;
     }
+
+    status.textContent = "Account created securely. Please complete the GH₵50 registration payment to activate access.";
+
+    const paymentResponse = await fetch(AUTH_URL + "/functions/v1/create-registration-payment", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": AUTH_KEY },
+      body: JSON.stringify({ email })
+    });
+    const result = await paymentResponse.json();
+
+    if (!paymentResponse.ok || !result.checkout_url || !result.reference) {
+      status.textContent = result.error || "Account created, but payment link failed. Contact support before trying again.";
+      return;
+    }
+
+    sessionStorage.setItem("spinPendingRegistrationReference", result.reference);
+    sessionStorage.setItem("spinPendingRegistrationEmail", email);
+    window.location.href = result.checkout_url;
   } catch (error) {
-    status.textContent = "Payment connection failed.";
+    console.error("Registration flow failed:", error);
+    status.textContent = "Connection problem. Please try again.";
   }
 }
 </script>
