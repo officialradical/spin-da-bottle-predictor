@@ -347,11 +347,14 @@ async function payForVouchers(number){
 
   status.textContent = "Connecting to payment service...";
 
-  const SUPABASE_URL =
-    "https://fcxdazlpeagmuagsayja.supabase.co";
+  const account = JSON.parse(localStorage.getItem("spinAccount") || "null");
+  if (!account?.access_token) {
+    status.textContent = "Please log in before buying vouchers.";
+    return;
+  }
 
-  const SUPABASE_KEY =
-    "sb_publishable_DpRoplNSvHveMpStM5NolQ_ofoVRbeL";
+  const SUPABASE_URL = AUTH_URL;
+  const SUPABASE_KEY = AUTH_KEY;
 
   try{
 
@@ -363,13 +366,12 @@ async function payForVouchers(number){
         headers:{
           "Content-Type":"application/json",
           "apikey":SUPABASE_KEY,
-          "Authorization":"Bearer " + SUPABASE_KEY
+          "Authorization":"Bearer " + account.access_token
         },
 
         body:JSON.stringify({
           vouchers:quantity,
           amount:amount,
-          email: "spindabottle71@gmail.com",
           name:"Spin Da Bottle Customer"
         })
       }
@@ -625,6 +627,31 @@ function logoutAccount() {
   document.getElementById("accountStatus").textContent = "Logged out.";
   document.body.classList.remove("logged-in");
 }
+
+// When Moolre sends the customer back after checkout, refresh the balance
+// while the verified payment callback is being processed.
+window.addEventListener("load", async () => {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("payment") !== "success") return;
+  const account = JSON.parse(localStorage.getItem("spinAccount") || "null");
+  if (!account?.access_token) return;
+  document.body.classList.add("logged-in");
+  const emailEl = document.getElementById("menuEmail");
+  if (emailEl && account.user?.email) emailEl.textContent = account.user.email;
+  const status = document.getElementById("accountStatus");
+  if (status) status.textContent = "Payment return received. Confirming your voucher...";
+  for (let attempt = 0; attempt < 12; attempt++) {
+    await loadVoucherBalance();
+    if (vouchers > 0) {
+      if (status) status.textContent = "Payment confirmed. Your vouchers are ready!";
+      break;
+    }
+    await new Promise(resolve => setTimeout(resolve, 5000));
+  }
+  params.delete("payment");
+  const cleanUrl = window.location.pathname + (params.toString() ? "?" + params.toString() : "");
+  window.history.replaceState({}, "", cleanUrl);
+});
 
   
 
