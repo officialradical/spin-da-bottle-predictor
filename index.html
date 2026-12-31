@@ -182,6 +182,38 @@ body:not(.logged-in) .payment-support {
 <div class="note">
 Vouchers are credited only after confirmed payment.
 </div>
+
+<section id="referralPanel" class="referral-panel">
+  <h2>🎁 REFER FRIENDS & EARN</h2>
+  <p>Share your personal link. Your friends must complete their GH₵50 registration and successfully create an account before they count.</p>
+  <div id="referralLink" class="referral-link">Loading your referral link...</div>
+  <div class="referral-actions">
+    <button type="button" onclick="copyReferralLink()" style="background:#e91d25;color:white">📋 COPY LINK</button>
+    <button type="button" onclick="shareReferralLink()" style="background:#ffd34e;color:#21160b">↗ SHARE</button>
+  </div>
+  <div class="referral-stats">
+    <div class="referral-stat"><div>👥</div><strong id="referralCount">0</strong><span>SUCCESSFUL REGISTRATIONS</span></div>
+    <div class="referral-stat"><div>🎟️</div><strong id="referralVouchers">0</strong><span>FREE VOUCHERS EARNED</span></div>
+  </div>
+  <div class="referral-reward">
+    <strong>5 FREE VOUCHERS</strong>
+    <p>Reach 15 successful registrations.</p>
+    <div class="referral-progress"><span id="referral15Progress"></span></div>
+    <div class="muted" id="referral15Text">0 / 15 registrations</div>
+  </div>
+  <div class="referral-reward">
+    <strong>GH₵1,255.00 CASH REWARD</strong>
+    <p>Reach 25 successful registrations. Your cash reward will appear as unpaid until admin pays it.</p>
+    <div class="referral-progress"><span id="referral25Progress"></span></div>
+    <div class="muted" id="referral25Text">0 / 25 registrations</div>
+  </div>
+  <div class="referral-stats">
+    <div class="referral-stat"><strong id="referralUnpaid">GH₵0.00</strong><span>UNPAID CASH</span></div>
+    <div class="referral-stat"><strong id="referralPaid">GH₵0.00</strong><span>ALREADY PAID</span></div>
+  </div>
+  <p class="muted">Only new, unique accounts with confirmed registration payments count. Self-referrals and duplicate accounts do not qualify.</p>
+  <p id="referralStatus" class="muted">Loading referral information...</p>
+</section>
 </main>
 </div>
 
@@ -831,37 +863,7 @@ async function startRegistrationPayment() {
 .referral-panel .muted{font-size:11px;color:#aaa}
 body:not(.logged-in) #referralPanel{display:none}
 </style>
-<section id="referralPanel" class="referral-panel">
-  <h2>🎁 REFER FRIENDS & EARN</h2>
-  <p>Share your personal link. Your friends must complete their GH₵50 registration and successfully create an account before they count.</p>
-  <div id="referralLink" class="referral-link">Loading your referral link...</div>
-  <div class="referral-actions">
-    <button type="button" onclick="copyReferralLink()" style="background:#e91d25;color:white">📋 COPY LINK</button>
-    <button type="button" onclick="shareReferralLink()" style="background:#ffd34e;color:#21160b">↗ SHARE</button>
-  </div>
-  <div class="referral-stats">
-    <div class="referral-stat"><div>👥</div><strong id="referralCount">0</strong><span>SUCCESSFUL REGISTRATIONS</span></div>
-    <div class="referral-stat"><div>🎟️</div><strong id="referralVouchers">0</strong><span>FREE VOUCHERS EARNED</span></div>
-  </div>
-  <div class="referral-reward">
-    <strong>5 FREE VOUCHERS</strong>
-    <p>Reach 15 successful registrations.</p>
-    <div class="referral-progress"><span id="referral15Progress"></span></div>
-    <div class="muted" id="referral15Text">0 / 15 registrations</div>
-  </div>
-  <div class="referral-reward">
-    <strong>GH₵1,255.00 CASH REWARD</strong>
-    <p>Reach 25 successful registrations. Your cash reward will appear as unpaid until admin pays it.</p>
-    <div class="referral-progress"><span id="referral25Progress"></span></div>
-    <div class="muted" id="referral25Text">0 / 25 registrations</div>
-  </div>
-  <div class="referral-stats">
-    <div class="referral-stat"><strong id="referralUnpaid">GH₵0.00</strong><span>UNPAID CASH</span></div>
-    <div class="referral-stat"><strong id="referralPaid">GH₵0.00</strong><span>ALREADY PAID</span></div>
-  </div>
-  <p class="muted">Only new, unique accounts with confirmed registration payments count. Self-referrals and duplicate accounts do not qualify.</p>
-  <p id="referralStatus" class="muted">Loading referral information...</p>
-</section>
+
 \n<div class="payment-support" style="text-align:center;padding:20px;margin:20px auto;max-width:400px;background:#171717;border-radius:14px;">
   <h3 style="color:white;">Need Payment Support?</h3>
   <p style="color:#ccc;">Send your Gmail address and payment screenshot to our support team.</p>
