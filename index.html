@@ -912,8 +912,8 @@ async function loadReferralDashboard(){
 async function copyReferralLink(){
   if(!currentReferralUrl) await loadReferralDashboard();
   if(!currentReferralUrl) return;
-  try{await navigator.clipboard.writeText(currentReferralUrl);document.getElementById("referralStatus").textContent="Referral link copied. Share it with your friends!";}
-  catch(e){document.getElementById("referralStatus").textContent="Please copy this link: "+currentReferralUrl;}
+  try{await navigator.clipboard.writeText(currentReferralUrl);document.getElementById("referralStatus").textContent="Referral link copied. Share it with your friends!";alert("✅ Link Copied Successfully!\n\nYour referral link has been copied. Share it with 15 friends and get 5 FREE vouchers!");}
+  catch(e){document.getElementById("referralStatus").textContent="Please copy this link: "+currentReferralUrl;alert("Your referral link is ready to copy:\n\n"+currentReferralUrl+"\n\nShare it with 15 friends and get 5 FREE vouchers!");}
 }
 async function shareReferralLink(){
   if(!currentReferralUrl) await loadReferralDashboard();
