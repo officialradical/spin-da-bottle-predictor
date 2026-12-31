@@ -641,6 +641,7 @@ async function accountAction(endpoint) {
       document.body.classList.add("logged-in");
       document.getElementById("menuEmail").textContent = email;
       await loadVoucherBalance();
+      await loadReferralDashboard();
       status.textContent = "You are logged in.";
     } else {
       status.textContent = "Account created. Check your Gmail for the verification message, complete the GH₵50 payment, then log in.";
