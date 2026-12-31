@@ -873,7 +873,7 @@ body:not(.logged-in) #referralPanel{display:none}
   </a>
 </div>
 
-<script>\n
+<script>
 let currentReferralUrl = "";
 function captureReferralCode(){
   const params = new URLSearchParams(window.location.search);
@@ -929,5 +929,7 @@ window.addEventListener("load",()=>{
   const account=JSON.parse(localStorage.getItem("spinAccount")||"null");
   if(account?.access_token) loadReferralDashboard();
 });
-\n</script>\n</body>
+
+</script>
+</body>
 </html>
