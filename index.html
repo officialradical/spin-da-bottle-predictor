@@ -791,7 +791,7 @@ async function startRegistrationPayment() {
     const paymentResponse = await fetch(AUTH_URL + "/functions/v1/create-registration-payment", {
       method: "POST",
       headers: { "Content-Type": "application/json", "apikey": AUTH_KEY },
-      body: JSON.stringify({ email })
+      body: JSON.stringify({ email, referral_code: sessionStorage.getItem("spinPendingReferralCode") || "" })
     });
     const result = await paymentResponse.json();
     if (!paymentResponse.ok || !result.checkout_url || !result.reference) {
