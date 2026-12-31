@@ -813,7 +813,56 @@ async function startRegistrationPayment() {
 
 </script>
 
-<div class="payment-support" style="text-align:center;padding:20px;margin:20px auto;max-width:400px;background:#171717;border-radius:14px;">
+
+<style>
+.referral-panel{max-width:395px;margin:24px auto;padding:18px;background:linear-gradient(145deg,#17191f,#10131b);border:1px solid #453b42;border-radius:18px}
+.referral-panel h2{margin:0 0 8px;color:#fff}.referral-panel p{color:#c5c5c5;line-height:1.5;font-size:13px}
+.referral-link{width:100%;padding:12px;border-radius:10px;background:#090d16;color:#fff;border:1px solid #444;font-size:12px;overflow-wrap:anywhere}
+.referral-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.referral-actions button{padding:12px;font-size:14px}
+.referral-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:15px 0}
+.referral-stat{background:#201f20;border-radius:12px;padding:13px;text-align:center}
+.referral-stat strong{display:block;color:#ff555d;font-size:24px;margin:4px 0}
+.referral-stat span{font-size:10px;color:#bbb;font-weight:bold}
+.referral-reward{background:#211d1b;border:1px solid #59452a;border-radius:12px;padding:13px;margin-top:10px}
+.referral-reward strong{color:#ffd45c;font-size:19px}
+.referral-progress{height:9px;background:#393939;border-radius:20px;overflow:hidden;margin:8px 0}
+.referral-progress span{display:block;height:100%;background:linear-gradient(90deg,#f33,#ffbd38);width:0}
+.referral-panel .muted{font-size:11px;color:#aaa}
+body:not(.logged-in) #referralPanel{display:none}
+</style>
+<section id="referralPanel" class="referral-panel">
+  <h2>🎁 REFER FRIENDS & EARN</h2>
+  <p>Share your personal link. Your friends must complete their GH₵50 registration and successfully create an account before they count.</p>
+  <div id="referralLink" class="referral-link">Loading your referral link...</div>
+  <div class="referral-actions">
+    <button type="button" onclick="copyReferralLink()" style="background:#e91d25;color:white">📋 COPY LINK</button>
+    <button type="button" onclick="shareReferralLink()" style="background:#ffd34e;color:#21160b">↗ SHARE</button>
+  </div>
+  <div class="referral-stats">
+    <div class="referral-stat"><div>👥</div><strong id="referralCount">0</strong><span>SUCCESSFUL REGISTRATIONS</span></div>
+    <div class="referral-stat"><div>🎟️</div><strong id="referralVouchers">0</strong><span>FREE VOUCHERS EARNED</span></div>
+  </div>
+  <div class="referral-reward">
+    <strong>5 FREE VOUCHERS</strong>
+    <p>Reach 15 successful registrations.</p>
+    <div class="referral-progress"><span id="referral15Progress"></span></div>
+    <div class="muted" id="referral15Text">0 / 15 registrations</div>
+  </div>
+  <div class="referral-reward">
+    <strong>GH₵1,255.00 CASH REWARD</strong>
+    <p>Reach 25 successful registrations. Your cash reward will appear as unpaid until admin pays it.</p>
+    <div class="referral-progress"><span id="referral25Progress"></span></div>
+    <div class="muted" id="referral25Text">0 / 25 registrations</div>
+  </div>
+  <div class="referral-stats">
+    <div class="referral-stat"><strong id="referralUnpaid">GH₵0.00</strong><span>UNPAID CASH</span></div>
+    <div class="referral-stat"><strong id="referralPaid">GH₵0.00</strong><span>ALREADY PAID</span></div>
+  </div>
+  <p class="muted">Only new, unique accounts with confirmed registration payments count. Self-referrals and duplicate accounts do not qualify.</p>
+  <p id="referralStatus" class="muted">Loading referral information...</p>
+</section>
+\n<div class="payment-support" style="text-align:center;padding:20px;margin:20px auto;max-width:400px;background:#171717;border-radius:14px;">
   <h3 style="color:white;">Need Payment Support?</h3>
   <p style="color:#ccc;">Send your Gmail address and payment screenshot to our support team.</p>
   <a href="https://wa.me/15097995620?text=Hello%2C%20I%20have%20made%20a%20payment.%20My%20Gmail%20address%20is%3A%20%0AI%20will%20attach%20my%20payment%20screenshot." target="_blank" style="display:block;background:#25D366;color:white;padding:14px;border-radius:9px;text-decoration:none;font-weight:bold;">
@@ -821,5 +870,61 @@ async function startRegistrationPayment() {
   </a>
 </div>
 
-</body>
+<script>\n
+let currentReferralUrl = "";
+function captureReferralCode(){
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get("ref");
+  if (code && /^[A-Z0-9]{6,16}$/i.test(code)) {
+    sessionStorage.setItem("spinPendingReferralCode", code.toUpperCase());
+  }
+}
+async function loadReferralDashboard(){
+  const status=document.getElementById("referralStatus");
+  const account=JSON.parse(localStorage.getItem("spinAccount")||"null");
+  if(!account?.access_token){ if(status) status.textContent="Log in to view your referral rewards."; return; }
+  if(status) status.textContent="Loading your referral dashboard...";
+  try{
+    const response=await fetch(AUTH_URL+"/rest/v1/rpc/get_referral_dashboard",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","apikey":AUTH_KEY,"Authorization":"Bearer "+account.access_token},
+      body:"{}"
+    });
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.message||data.error||"Could not load referral dashboard.");
+    currentReferralUrl=window.location.origin+window.location.pathname+"?ref="+encodeURIComponent(data.referral_code);
+    document.getElementById("referralLink").textContent=currentReferralUrl;
+    const count=Number(data.referral_count||0);
+    document.getElementById("referralCount").textContent=count;
+    document.getElementById("referralVouchers").textContent=Number(data.voucher_reward_earned||0);
+    document.getElementById("referral15Progress").style.width=Math.min(100,count/15*100)+"%";
+    document.getElementById("referral25Progress").style.width=Math.min(100,count/25*100)+"%";
+    document.getElementById("referral15Text").textContent=Math.min(count,15)+" / 15 registrations";
+    document.getElementById("referral25Text").textContent=Math.min(count,25)+" / 25 registrations";
+    document.getElementById("referralUnpaid").textContent="GH₵"+Number(data.unpaid_cash||0).toFixed(2);
+    document.getElementById("referralPaid").textContent="GH₵"+Number(data.paid_cash||0).toFixed(2);
+    if(status) status.textContent="Your referral link is ready. Share it with friends!";
+  }catch(error){if(status) status.textContent=error.message;}
+}
+async function copyReferralLink(){
+  if(!currentReferralUrl) await loadReferralDashboard();
+  if(!currentReferralUrl) return;
+  try{await navigator.clipboard.writeText(currentReferralUrl);document.getElementById("referralStatus").textContent="Referral link copied. Share it with your friends!";}
+  catch(e){document.getElementById("referralStatus").textContent="Please copy this link: "+currentReferralUrl;}
+}
+async function shareReferralLink(){
+  if(!currentReferralUrl) await loadReferralDashboard();
+  if(!currentReferralUrl) return;
+  const message="Join me on Spin Da Bottle Predictor! Register using my link: "+currentReferralUrl;
+  if(navigator.share){
+    try{await navigator.share({title:"Spin Da Bottle Predictor",text:message,url:currentReferralUrl});}
+    catch(e){if(e.name!=="AbortError") document.getElementById("referralStatus").textContent="Sharing was unavailable. Copy your link instead.";}
+  }else await copyReferralLink();
+}
+captureReferralCode();
+window.addEventListener("load",()=>{
+  const account=JSON.parse(localStorage.getItem("spinAccount")||"null");
+  if(account?.access_token) loadReferralDashboard();
+});
+\n</script>\n</body>
 </html>
